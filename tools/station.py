@@ -15,7 +15,7 @@ METRICS=[('温度','°C','temp_c_x10',10,'#d56a32'),('相对湿度','%RH','rh_x1
          ('CO₂','ppm','co2_ppm',1,TEAL),('大气压','kPa','pressure_kpa_x10',10,'#7158b3'),
          ('光照','lx','lux',1,'#997008')]
 SOIL=[('含水率','%','moisture_x10',10),('土温','°C','temp_c_x10',10),('电导率','µS/cm','ec_us_cm',1),
-      ('pH','','ph_x10',10),('盐度','原值','salinity',1),('TDS','原值','tds',1)]
+      ('pH','','ph_x10',10)]
 def stamp():
     return datetime.now().strftime('%Y-%m-%d %H:%M:%S')
 def label(parent,text='',size=10,color=INK,bold=False,**kw):
@@ -39,7 +39,7 @@ def save_rows(path,rows):
     with open(path,'w',encoding='utf-8-sig',newline='') as f:
         writer=csv.writer(f)
         writer.writerow(['电脑时间','通道','采集序号','板端毫秒','温度°C','湿度%RH','CO2 ppm','气压kPa','光照lx',
-                         '含水率%','土温°C','EC µS/cm','pH','盐度原值','TDS原值','氮暂存','磷暂存','钾暂存'])
+                         '含水率%','土温°C','EC µS/cm','pH'])
         writer.writerows(rows)
 
 class Link(threading.Thread):
@@ -248,7 +248,7 @@ class Station(tk.Tk):
         label(f,title,12,INK,True).pack(anchor='w')
         return f
     def cloud(self):
-        f=self.panel('服务器上传','上传气象数据到服务器')
+        f=self.panel('服务器上传','上传气象和土壤数据到服务器')
         label(f,'填写服务器提供的连接信息。首次使用可保留默认端口、主题和间隔。',10,MUTED).pack(anchor='w',pady=4)
         grid=tk.Frame(f,bg=WHITE);grid.pack(fill='x',pady=4)
         self.fields={}
@@ -292,7 +292,7 @@ class Station(tk.Tk):
             except SetupError as e:
                 self.result.config(text=str(e),fg='#ac4829')
                 return
-            prompt=(f"服务器    {d['host']}:{d['port']}\n主题    {d['topic']}\n每 {d['interval']} 秒上传一次气象数据。\n\n"
+            prompt=(f"服务器    {d['host']}:{d['port']}\n主题    {d['topic']}\n每 {d['interval']} 秒上传一次气象和土壤数据，土壤离线时该组为空。\n\n"
                     "这会替换模块通道 4 的服务器设置并重启通信模块，现有连接会短暂中断。"
                     "普通 MQTT 不加密，账号密码和数据会经网络明文传送。确认开始？")
             if not messagebox.askyesno('确认上传目标',prompt):return
@@ -310,8 +310,8 @@ class Station(tk.Tk):
             f=self.panel('RS485 设置',f'RS485_{i}    {name}')
             label(f,pins,10,MUTED).pack(anchor='w',pady=5)
             r=row(f)
-            en=combo(r,['停用','启用'],6);en.current(i-1)
-            left(label(r,'地址'));addr=left(ttk.Spinbox(r,from_=1,to=254,width=5));addr.set(1)
+            en=combo(r,['停用','启用'],6);en.current(1)
+            left(label(r,'地址'));addr=left(ttk.Spinbox(r,from_=1,to=254,width=5));addr.set(81 if i==1 else 1)
             left(label(r,'波特率'));baud=combo(r,[4800,9600,19200,38400,57600,115200,2400,1200],8)
             left(label(r,'周期 / ms'));period=left(ttk.Spinbox(r,from_=1000,to=60000,increment=500,width=8));period.set(2000)
             self.forms[key]=(en,addr,baud,period)
@@ -348,7 +348,7 @@ class Station(tk.Tk):
         left(label(r,'固定 UART5 · 通道 4 · 主题 1    发送结果需在订阅端确认',9,MUTED))
         self.radio=self.textarea(self.tabs['4G 与 MQTT'])
     def publish(self):
-        if messagebox.askyesno('确认上报','向 ML307C 当前配置的通道 4 发送一条真实气象数据？\n请先核对目标服务器、主题和连接状态。'):
+        if messagebox.askyesno('确认上报','向 ML307C 当前配置的通道 4 发送一条气象和土壤联合报文？\n请先核对目标服务器、主题和连接状态。'):
             self.send('weather_send')
     def textarea(self,page):
         t=scrolledtext.ScrolledText(page,bg=INK,fg='#dbeef7',font=('Consolas',11),wrap='word',
@@ -447,10 +447,10 @@ class Station(tk.Tk):
             if key=='weather':
                 for l,v in zip(self.values,vals):l.config(text=str(v))
                 if fresh:self.points.append((time.time(),vals));self.draw()
-                data=vals+['']*9
+                data=vals+['']*len(SOIL)
             else:
-                self.soil.config(text='土壤   /   '+'    '.join(f'{m[0]} {v}{m[1]}' for m,v in zip(fields,vals))+'   NPK暂存 '+str(obj['npk_stored']))
-                data=['']*5+vals+obj['npk_stored']
+                self.soil.config(text='土壤   /   '+'    '.join(f'{m[0]} {v}{m[1]}' for m,v in zip(fields,vals)))
+                data=['']*5+vals
             if fresh:
                 self.last[key]=token
                 record=[now,key,*token,*data]

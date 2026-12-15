@@ -4,18 +4,20 @@
 
 ## 设备端报文示例
 
+CN3 土壤通道默认启用，地址 81。soil_online 仅表示收到新鲜有效的传感器帧。探头悬空也可能在线。请结合 [数据接入规范](垄上田园_MQTT设备接入规范_v1.0.md) 判断是否纳入生产统计。
+
 ```json
 {
   "protocol_version": "1.0",
   "device_id": "demo001",
-  "firmware": "1.1.0",
-  "timestamp": "2026-12-14T16:36:19.000Z",
+  "firmware": "1.1.1",
+  "timestamp": "2026-12-15T09:25:04.542Z",
   "uptime_s": 36,
-  "signal_csq": 24,
+  "signal_csq": 25,
   "mqtt_connected": true,
   "weather_online": true,
-  "soil_enabled": false,
-  "soil_online": false,
+  "soil_enabled": true,
+  "soil_online": true,
   "rtc_valid": true,
   "reset_reason": "pin",
   "watchdog_resets": 1,
@@ -42,7 +44,7 @@
 | watchdog_resets | 备份域保留的看门狗复位累计次数。示例中的历史计数含故障注入测试 |
 | modem_resets | 本次 MCU 启动后自动触发的 EN 断电重启次数 |
 | weather_errors | 气象采集失败计数，重新配置总线时清零 |
-| upload_sent / upload_skipped | 当前气象上报计划中交给模块的条数、跳过的发送时隙数 |
+| upload_sent / upload_skipped | 当前联合数据上报计划中交给模块的条数、跳过的发送时隙数 |
 | upload_failures | 有新样本时，向模块提交气象报文失败的尝试次数，包含重试。不能据此推算服务器丢包数 |
 | pending_records | 当前没有离线缓存统计，固定为 null |
 

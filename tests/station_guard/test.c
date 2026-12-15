@@ -20,11 +20,11 @@ uint64_t StationClock_Now(void){return tick;} int main(void){
  assert(soil_info.status==SENSOR_TIMEOUT && !Sensors_SoilFresh() && Sensors_SoilDemoAllowed());
  uint8_t sample[]={3,3,1,244,0,2};
  assert(crc16(sample,6)==0xe785);
- uint8_t s[]={1,3,18,1,44,255,246,0,99,0,65,0,1,0,2,0,3,0,4,0,5};
+ uint8_t s[]={81,3,8,1,44,255,246,0,99,0,65};
  uint8_t w[]={1,3,16,2,146,255,155,1,24,0,21,0,45,3,245,0,2,0,1};
  memcpy(buses[0].rx,s,sizeof s);memcpy(buses[1].rx,w,sizeof w);
  cycle();feed(buses,0);feed(buses+1,0);Sensors_Poll();
- assert(weather.temp_c_x10==-101&&weather.lux==131073&&soil.temp_c_x10==-10&&soil.tds==5);
+ assert(weather.temp_c_x10==-101&&weather.lux==131073&&soil.temp_c_x10==-10&&soil.ph_x10==65&&soil.ec_us_cm==99&&soil.moisture_x10==300);
  assert(Sensors_SoilFresh() && !Sensors_SoilDemoAllowed());
  char buf[640];Sensors_Report(buf,sizeof buf);puts(buf);
  cycle();feed(buses,1);tick+=501;Sensors_Poll();

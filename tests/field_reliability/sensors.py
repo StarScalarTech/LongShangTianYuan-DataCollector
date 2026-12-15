@@ -9,7 +9,7 @@ static uint32_t rnd(void){seed^=seed<<13;seed^=seed>>17;seed^=seed<<5;return see
 int main(void){
  UART_HandleTypeDef a={0},b={0};
  uint8_t w[]={1,3,16,2,146,255,155,1,24,0,21,0,45,3,245,0,2,0,1};
- uint8_t s[]={1,3,18,1,44,255,246,0,99,0,65,0,1,0,2,0,3,0,4,0,5};
+ uint8_t s[]={81,3,8,1,44,255,246,0,99,0,65};
  enabled[0]=1;
  tick=0xfffff000;Sensors_Init(&a,&b);
  unsigned results[8]={0};unsigned n=0;
@@ -25,7 +25,7 @@ int main(void){
     unsigned fault=i%2?0:rnd()%10;
     switch(fault){
      case 1:feed(x,1);expected[j]=SENSOR_CRC;break;
-     case 2:x->rx[0]=2+rnd()%245;feed(x,0);expected[j]=SENSOR_FRAME;break;
+     case 2:x->rx[0]=x->tx[0]^1;feed(x,0);expected[j]=SENSOR_FRAME;break;
      case 3:x->rx[2]=1+2*(rnd()%128);feed(x,0);expected[j]=SENSOR_FRAME;break;
      case 4:x->rx[1]=131;x->rx[2]=2;feed(x,0);expected[j]=SENSOR_EXCEPTION;break;
      case 5:HAL_UART_ErrorCallback(x->uart);expected[j]=SENSOR_UART;break;

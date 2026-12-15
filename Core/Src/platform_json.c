@@ -4,7 +4,7 @@
 #include <stdio.h>
 #include <math.h>
 
-static unsigned winter_demo=1;
+static unsigned winter_demo=0;
 void Platform_Demo(unsigned enable) { winter_demo=!!enable; }
 
 /* Smooth, bounded synthetic data, deterministic for each sample instant. */

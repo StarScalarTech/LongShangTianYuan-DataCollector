@@ -3,7 +3,7 @@
 #include <stdio.h>
 
 
-#define SOIL_ID 1U
+#define SOIL_ID 81U
 #define WEATHER_ID 1U
 
 #define TIMEOUT_MS 500U
@@ -59,7 +59,7 @@ static void setup(Bus *b, UART_HandleTypeDef *uart, SensorInfo *info,
 
 void Sensors_Init(UART_HandleTypeDef *first, UART_HandleTypeDef *second)
 {
-  setup(&buses[0], first, &soil_info, SOIL_ID, 0, 9, USART1_IRQn);
+  setup(&buses[0], first, &soil_info, SOIL_ID, 0, 4, USART1_IRQn);
   setup(&buses[1], second, &weather_info, WEATHER_ID, 500, 8, USART3_IRQn);
 }
 
@@ -130,7 +130,7 @@ static SensorStatus decode(Bus *b)
   } else if (v[0]>1000U || v[3]>140U || v[2]==0xffffU ||
              (int16_t)v[1]<-500 || (int16_t)v[1]>1250) return SENSOR_RANGE;
   if (b == &buses[0])
-    soil = (SoilData){v[0], v[2], v[3], {v[4], v[5], v[6]}, v[7], v[8], (int16_t)v[1]};
+    soil = (SoilData){.moisture_x10=v[0], .ec_us_cm=v[2], .ph_x10=v[3], .temp_c_x10=(int16_t)v[1]};
   else
     /* CO2 variant: 502 and 504 are reserved. */
     weather = (WeatherData){.rh_x10=v[0], .temp_c_x10=(int16_t)v[1],
@@ -243,7 +243,7 @@ int Sensors_Configure(const char *args)
   *b->info=(SensorInfo){0};
   if (i) weather_utc_ms=0;
   if (i) weather=(WeatherData){0}; else soil=(SoilData){0};
-  setup(b,b->uart,b->info,v[2],i ? 500 : 0,i ? 8 : 9,irq);
+  setup(b,b->uart,b->info,v[2],i ? 500 : 0,i ? 8 : 4,irq);
   b->started=HAL_GetTick()-period[i]+200U;
   return 1;
 }
