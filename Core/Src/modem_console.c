@@ -692,7 +692,7 @@ static void run_command(UART_HandleTypeDef *debug, W25Q512 *flash)
   else if (!strcmp(line,"time") || !strcmp(line,"sync"))
   {
     if (!strcmp(line,"sync")) StationClock_Force();
-    char buf[200];
+    char buf[320];
     StationClock_Report(buf,sizeof buf);
     text_response(debug,"OK",buf);
   }

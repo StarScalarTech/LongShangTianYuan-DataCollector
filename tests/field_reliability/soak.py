@@ -18,6 +18,7 @@ static uint32_t rnd(void){seed^=seed<<13;seed^=seed>>17;seed^=seed<<5;return see
 static int read_interval(W25Q512 *a,uint32_t *b){return 0;}
 static int Sensors_WeatherFresh(void){return ready;}
 static int Sensors_SoilFresh(void){return 0;}
+static int Sensors_SoilEnabled(void){return 1;}
 static int Sensors_SoilDemoAllowed(void){return 1;}
 static void Cloud_Maintain(W25Q512*f){}
 static unsigned consecutive_send_faults,holding;

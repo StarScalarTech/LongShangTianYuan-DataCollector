@@ -7,8 +7,12 @@ enum {RTC_ICSR_INIT=1,RTC_ICSR_INITF=2};
 #define CLEAR_BIT(x,y) ((x)&=~(y))
 #define MODIFY_REG(...) ((void)0)
 #define HAL_Delay(ms) ((void)0)
-static int enable_clock(void){return 1;}
-"""+part('station_clock.c','uint64_t StationClock_Now','void StationClock_Report')+r"""
+static struct {uint32_t APB4ENR,BDCR;} rcc={1,7},*RCC=&rcc;
+enum { RCC_APB4ENR_RTCAPBEN=1,RCC_BDCR_LSEON=1,RCC_BDCR_LSERDY=2,
+ RCC_BDCR_RTCEN=4,RCC_BDCR_RTCSEL=8,RCC_RTCCLKSOURCE_LSE=8,RTC_ICSR_INITS=4,RTC_CR_FMT=64 };
+#define __HAL_RCC_RTC_CLK_ENABLE() (RCC->APB4ENR|=1)
+#define __HAL_RCC_RTC_ENABLE() (RCC->BDCR|=4)
+"""+part('station_clock.c','static int enable_clock','void StationClock_Init')+part('station_clock.c','static uint64_t read_calendar','void StationClock_Report')+r"""
 typedef struct {char bytes[2048];unsigned used,dropped;} ModemPort;
 """+part("modem_console.c","static ModemPort *clock_port","static void time_poll")+r"""
 static int apply(const char *text){
@@ -29,11 +33,11 @@ int main(void){
  tick=0xffff0000;
  for(int i=0;i<8640;i++){
    assert(StationClock_Set(1797265200U+i*1800U));
-   tick+=1799999;assert(!StationClock_Due());tick++;assert(StationClock_Due());
-   StationClock_Retry();tick+=59999;assert(!StationClock_Due());tick++;assert(StationClock_Due());
+   tick+=1799999;ref_ms=0;assert(!StationClock_Due());tick++;assert(StationClock_Due());
+   StationClock_Retry();tick+=59999;ref_ms=0;assert(!StationClock_Due());tick++;assert(StationClock_Due());
  }
  puts("sync and retry timer cycles=8640 PASS");
- valid=0;
+ valid=0;ml_ms=ref_ms=0;
  assert(!apply("+UTC: 1797265194\r\nOK\r\n"));
  tick+=6000;
  assert(apply("+UTC: \"1797265200\"\r\nOK\r\n"));
@@ -48,6 +52,27 @@ int main(void){
  assert(apply("+UTC: 1797265396\r\nOK\r\n"));
  assert(apply("+UTC: 1797265397\r\nOK\r\n"));
  puts("cold boot, jump confirmation and frozen sample: PASS");
+ for(unsigned i=0;i<1000;i++){
+   tick=0xfffff800U;
+   assert(StationClock_Set(1797265200U));
+   rcc.APB4ENR=0;
+   assert(StationClock_Now()==1797265200000ULL && StationClock_Due());
+   assert(rcc.APB4ENR && gate_repairs==i+1);
+   assert(StationClock_Set(1797265200U));
+   tick+=4000;
+   assert(StationClock_Due() && !valid && StationClock_Now()==1797265204000ULL);
+   StationClock_Retry();tick+=14999;assert(!StationClock_Due());tick++;assert(StationClock_Due());
+   assert(StationClock_Set(1797265219U) && valid);
+   regs.TR=0x1a;
+   assert(StationClock_Now()==1797265219000ULL && !valid);
+   assert(StationClock_Set(1797265219U) && valid);
+   rcc.BDCR&=~2U;
+   assert(!StationClock_Set(1797265220U));
+   tick+=3599999;assert(StationClock_Now());tick++;assert(!StationClock_Now());
+   rcc.BDCR|=2;
+   assert(StationClock_Set(1797268820U) && valid);
+ }
+ puts("1000 APB gate, stall, bad BCD, retry, LSE loss, expiry and recovery cycles PASS");
 }
 """
 subprocess.run([str(build('rtcstress',code))],check=True)
