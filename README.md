@@ -4,6 +4,8 @@
 
 **已有设备**可直接[下载 Windows 上位机](tools/dist/H7_Field_Station.exe)，在 GitHub 文件页选择 Download raw file。无需安装 Python。请配合 1 Mbps 版本固件使用。
 
+[硬件资料](hardware/) 包含原理图、嘉立创 EDA 工程、Gerber、板卡 STEP 和 V10 外壳打印文件。
+
 ## 第一次使用
 
 1. 断电接线。CN3 接土壤探头，CN4 接气象盒。两路端子均为 1 GND、2 A、3 B、4 VBUS。接入前核对实物针脚、电源极性和传感器额定电压。两路独立，CN3 土壤地址 81（0x51），CN4 气象地址 1，均为 4800 8N1，每 2 秒读取一次。
